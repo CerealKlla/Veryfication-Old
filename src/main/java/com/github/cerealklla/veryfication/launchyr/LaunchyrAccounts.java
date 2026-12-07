@@ -200,6 +200,33 @@ public final class LaunchyrAccounts {
         }
     }
 
+    /** {@link #resumeWith}'s answer: the resume's result and, if it succeeded, the opened extra secret. */
+    public record Resumed(Result result, byte[] extra) {
+    }
+
+    /**
+     * A {@link #resume} that also carries one more secret Launchyr made, sealed with the same nonce
+     * (e.g. a game download ticket, {@link LaunchyrGames}). The secret must be {@code extraBytes} long.
+     */
+    public Resumed resumeWith(String name, byte[] nonce, byte[] sealedOldToken, byte[] sealedNewToken, byte[] sealedExtra,
+                              int extraBytes, String ip, long now) {
+        byte[] extra;
+        try {
+            extra = nonce == null || sealedExtra == null ? null : Rsa.open(keys.privateKey(), nonce, sealedExtra);
+        } catch (GeneralSecurityException e) {
+            extra = null;
+        }
+        if (extra == null || extra.length != extraBytes) {
+            return new Resumed(Result.fail(400, "That request expired. Please try again."), null);
+        }
+        Result result = resume(name, nonce, sealedOldToken, sealedNewToken, ip, now);
+        if (result.error() != null) {
+            Arrays.fill(extra, (byte) 0);
+            return new Resumed(result, null);
+        }
+        return new Resumed(result, extra);
+    }
+
     /** Signing out on one computer: forgets that computer's device token. */
     public Result logout(String name, byte[] nonce, byte[] sealedToken, long now) {
         Opened opened = name == null ? null : open(nonce, sealedToken, null, now);

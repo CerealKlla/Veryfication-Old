@@ -49,7 +49,73 @@ public final class VeryficationCommands {
                 .then(Commands.literal("unblock")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .executes(ctx -> unblock(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
-                .then(Commands.literal("requests").executes(ctx -> requests(ctx.getSource()))));
+                .then(Commands.literal("requests").executes(ctx -> requests(ctx.getSource())))
+                // Early access to Launchyr games (launchyr.LaunchyrGames): alpha, beta or none.
+                .then(Commands.literal("access")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .executes(ctx -> access(ctx.getSource(), StringArgumentType.getString(ctx, "name")))
+                                .then(Commands.argument("game", StringArgumentType.word())
+                                        .then(Commands.argument("level", StringArgumentType.word())
+                                                .executes(ctx -> access(ctx.getSource(), StringArgumentType.getString(ctx, "name"),
+                                                        StringArgumentType.getString(ctx, "game"), StringArgumentType.getString(ctx, "level"))))))));
+    }
+
+    /** Lists a player's early access to Launchyr games. */
+    private static int access(CommandSourceStack source, String name) {
+        var games = VeryficationServer.games();
+        if (games == null) {
+            source.sendFailure(Component.literal("Launchyr games aren't loaded on this server (see the server log)."));
+            return 0;
+        }
+        int count = 0;
+        for (var game : games.games()) {
+            var level = games.access(name, game.id());
+            if (level != null) {
+                count++;
+                source.sendSuccess(() -> Component.literal("  " + game.id() + ": " + level.id()), false);
+            }
+        }
+        int found = count;
+        source.sendSuccess(() -> Component.literal(name + " has early access to " + found + " game(s)."), false);
+        return count;
+    }
+
+    /** Gives (alpha or beta) or takes away (none) a player's early access to a Launchyr game. */
+    private static int access(CommandSourceStack source, String name, String gameId, String levelText) {
+        var games = VeryficationServer.games();
+        VeryficationServer state = active(source);
+        if (games == null || state == null) {
+            if (games == null) {
+                source.sendFailure(Component.literal("Launchyr games aren't loaded on this server (see the server log)."));
+            }
+            return 0;
+        }
+        if (games.game(gameId) == null) {
+            source.sendFailure(Component.literal("No Launchyr game " + gameId + ". Games: "
+                    + String.join(", ", games.games().stream().map(g -> g.id()).toList()) + "."));
+            return 0;
+        }
+        var level = com.github.cerealklla.veryfication.launchyr.GameLevel.parseAccess(levelText);
+        if (level == null && !levelText.equalsIgnoreCase("none")) {
+            source.sendFailure(Component.literal("Level must be alpha, beta or none."));
+            return 0;
+        }
+        var account = state.accounts.find(name);
+        if (account.isEmpty()) {
+            source.sendFailure(Component.literal("No account named " + name + "."));
+            return 0;
+        }
+        String exact = account.get().name;
+        try {
+            games.setAccess(exact, gameId, level);
+        } catch (java.io.IOException e) {
+            source.sendFailure(Component.literal("Couldn't save early access: " + e.getMessage()));
+            return 0;
+        }
+        String title = games.game(gameId).title();
+        source.sendSuccess(() -> Component.literal(level == null ? exact + " no longer has early access to " + title + "."
+                : exact + " now has " + level.id() + " access to " + title + "."), true);
+        return 1;
     }
 
     private static int whitelist(CommandSourceStack source, String name) {

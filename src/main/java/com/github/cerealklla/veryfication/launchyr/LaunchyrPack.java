@@ -189,8 +189,13 @@ public final class LaunchyrPack {
     }
 
     static KeyPair loadOrCreateKey(Path dir) throws IOException, GeneralSecurityException {
-        Path pub = dir.resolve("pack-key.pub");
-        Path priv = dir.resolve("pack-key.key");
+        return loadOrCreateKey(dir, "pack-key");
+    }
+
+    /** An Ed25519 key kept as {@code <name>.pub} + {@code <name>.key} in {@code dir}; made on first use. */
+    static KeyPair loadOrCreateKey(Path dir, String name) throws IOException, GeneralSecurityException {
+        Path pub = dir.resolve(name + ".pub");
+        Path priv = dir.resolve(name + ".key");
         KeyFactory factory = KeyFactory.getInstance("Ed25519");
         if (Files.exists(pub) && Files.exists(priv)) {
             return new KeyPair(factory.generatePublic(new java.security.spec.X509EncodedKeySpec(Files.readAllBytes(pub))),

@@ -110,6 +110,7 @@ public final class VeryficationServer {
         launchyrService = LaunchyrAccountService.start(
                 new LaunchyrAccounts(accounts, keys, state.guard, state.passes, state::saveQuietly),
                 pack = buildPack(server, dir),
+                games = loadGames(dir),
                 LaunchyrAccountService.portFor(server.getPort()));
         if (launchyrService != null) {
             // The Accept / Deny links in the whitelist-request Discord message open this page.
@@ -122,6 +123,24 @@ public final class VeryficationServer {
         }
         instance = state;
         LOGGER.info("Veryfication active (online-mode=false): {} registered account(s).", accounts.all().size());
+    }
+
+    private static volatile com.github.cerealklla.veryfication.launchyr.LaunchyrGames games;
+
+    /** Launchyr's other games and who has early access (null if not loaded; see its log). */
+    public static com.github.cerealklla.veryfication.launchyr.LaunchyrGames games() {
+        return games;
+    }
+
+    private static com.github.cerealklla.veryfication.launchyr.LaunchyrGames loadGames(Path dir) {
+        try {
+            var loaded = com.github.cerealklla.veryfication.launchyr.LaunchyrGames.load(dir);
+            LOGGER.info("Launchyr games: {}.", loaded.games().stream().map(g -> g.id()).toList());
+            return loaded;
+        } catch (Exception e) {
+            LOGGER.error("Veryfication couldn't load its Launchyr games (launchyr-games.json); Launchyr can't install them from this server.", e);
+            return null;
+        }
     }
 
     private static volatile LaunchyrPack pack;
@@ -149,6 +168,7 @@ public final class VeryficationServer {
 
     public static synchronized void stop() {
         pack = null;
+        games = null;
         if (launchyrService != null) {
             launchyrService.stop();
             launchyrService = null;
