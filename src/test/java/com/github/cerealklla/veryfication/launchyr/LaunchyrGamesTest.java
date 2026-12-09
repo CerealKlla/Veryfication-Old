@@ -123,12 +123,12 @@ class LaunchyrGamesTest {
 
     @Test
     void accessIsSavedAndRemoved() throws Exception {
-        games().setAccess("Cyrael", "last-harvest", GameLevel.ALPHA);
+        games().setAccess("Cyrael", "harvyst", GameLevel.ALPHA);
         LaunchyrGames reloaded = LaunchyrGames.load(dir);
-        assertEquals(GameLevel.ALPHA, reloaded.access("CYRAEL", "last-harvest"));
-        reloaded.setAccess("Cyrael", "last-harvest", null);
-        assertNull(LaunchyrGames.load(dir).access("Cyrael", "last-harvest"));
-        assertEquals("[varyance, last-harvest]", LaunchyrGames.load(dir).games().stream().map(LaunchyrGames.Game::id).toList().toString());
+        assertEquals(GameLevel.ALPHA, reloaded.access("CYRAEL", "harvyst"));
+        reloaded.setAccess("Cyrael", "harvyst", null);
+        assertNull(LaunchyrGames.load(dir).access("Cyrael", "harvyst"));
+        assertEquals("[varyance, harvyst]", LaunchyrGames.load(dir).games().stream().map(LaunchyrGames.Game::id).toList().toString());
     }
 
     @Test

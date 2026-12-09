@@ -106,8 +106,8 @@ public final class LaunchyrGames {
             Files.createDirectories(dir);
             Files.writeString(gamesFile, GSON.toJson(Map.of("games", List.of(
                     new Game("varyance", "Varyance", "CerealKlla/Varyance-builds", "-windows.zip", "Varyance.exe", false),
-                    new Game("last-harvest", "The Last Harvest", "CerealKlla/The-Last-Harvest-builds", "-windows.zip",
-                            "TheLastHarvest.exe", true)))), StandardCharsets.UTF_8);
+                    new Game("harvyst", "The Harvyst", "CerealKlla/The-Harvyst-builds", "-windows.zip",
+                            "TheHarvyst.exe", true)))), StandardCharsets.UTF_8);
         }
         Map<String, Game> games = new LinkedHashMap<>();
         for (Game game : GSON.fromJson(Files.readString(gamesFile, StandardCharsets.UTF_8), GamesFile.class).games()) {
