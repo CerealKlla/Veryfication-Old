@@ -249,7 +249,7 @@ public final class LaunchyrGames {
 
     /**
      * The launch pass: base64url(JSON) + "." + base64url(Ed25519 signature of the JSON bytes).
-     * JSON: {format: 1, name, game, level: alpha|beta|released, build, issued, expires} (ms since 1970).
+     * JSON: {format: 1, name, game, level: developer|alpha|beta|released, build, issued, expires} (ms since 1970).
      */
     String pass(String name, Game game, GameLevel access, GameBuilds.Build build, long now) {
         JsonObject json = new JsonObject();

@@ -50,7 +50,7 @@ public final class VeryficationCommands {
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .executes(ctx -> unblock(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
                 .then(Commands.literal("requests").executes(ctx -> requests(ctx.getSource())))
-                // Early access to Launchyr games (launchyr.LaunchyrGames): alpha, beta or none.
+                // Early access to Launchyr games (launchyr.LaunchyrGames): developer, alpha, beta or none.
                 .then(Commands.literal("access")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .executes(ctx -> access(ctx.getSource(), StringArgumentType.getString(ctx, "name")))
@@ -80,7 +80,7 @@ public final class VeryficationCommands {
         return count;
     }
 
-    /** Gives (alpha or beta) or takes away (none) a player's early access to a Launchyr game. */
+    /** Gives (developer, alpha or beta) or takes away (none) a player's early access to a Launchyr game. */
     private static int access(CommandSourceStack source, String name, String gameId, String levelText) {
         var games = VeryficationServer.games();
         VeryficationServer state = active(source);
@@ -97,7 +97,7 @@ public final class VeryficationCommands {
         }
         var level = com.github.cerealklla.veryfication.launchyr.GameLevel.parseAccess(levelText);
         if (level == null && !levelText.equalsIgnoreCase("none")) {
-            source.sendFailure(Component.literal("Level must be alpha, beta or none."));
+            source.sendFailure(Component.literal("Level must be developer, alpha, beta or none."));
             return 0;
         }
         var account = state.accounts.find(name);

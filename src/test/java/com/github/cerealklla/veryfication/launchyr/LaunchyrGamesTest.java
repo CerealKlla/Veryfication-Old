@@ -102,6 +102,20 @@ class LaunchyrGamesTest {
         assertTrue(GameLevel.sees(null, GameLevel.RELEASED));
         assertTrue(!GameLevel.sees(GameLevel.BETA, GameLevel.ALPHA));
         assertTrue(!GameLevel.sees(null, GameLevel.BETA));
+        assertEquals(GameLevel.DEVELOPER, GameLevel.parseAccess("Developer"));
+        assertTrue(GameLevel.sees(GameLevel.DEVELOPER, GameLevel.ALPHA));
+        assertEquals(GameLevel.RELEASED, GameLevel.ofTag("v4-developer"), "no build is a developer build");
+    }
+
+    @Test
+    void developerGetsAlphaBuildsAndADeveloperPass() throws Exception {
+        LaunchyrGames games = games();
+        games.setAccess("Cyrael", "test", GameLevel.DEVELOPER);
+        assertEquals("v3-alpha", games.forPlayer("Cyrael").getFirst().build().tag());
+        LaunchyrGames.Play play = games.play("Cyrael", "test", new byte[LaunchyrGames.TICKET_BYTES], 1_000_000);
+        JsonObject pass = JsonParser.parseString(new String(Base64.getUrlDecoder().decode(play.pass().split("\\.")[0]),
+                StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("developer", pass.get("level").getAsString());
     }
 
     @Test
