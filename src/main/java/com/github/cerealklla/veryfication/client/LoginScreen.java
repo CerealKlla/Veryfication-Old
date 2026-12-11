@@ -3,15 +3,12 @@ package com.github.cerealklla.veryfication.client;
 import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.util.Base64;
-import java.util.concurrent.CompletableFuture;
 
 import com.github.cerealklla.veryfication.crypto.Passwords;
 import com.github.cerealklla.veryfication.crypto.Rsa;
 import com.github.cerealklla.veryfication.net.ChallengePayload;
 import com.github.cerealklla.veryfication.net.CredentialsPayload;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.User;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
@@ -43,7 +40,6 @@ public final class LoginScreen extends Screen {
     private EditBox password;
     private EditBox confirm;
     private Checkbox remember;
-    private Checkbox verifyMojang;
     private Button submit;
     private String status;
     private int statusColor;
@@ -84,11 +80,6 @@ public final class LoginScreen extends Screen {
         remember = addRenderableWidget(Checkbox.builder(Component.literal("Remember me on this computer"), font)
                 .pos(x, y).selected(true).build());
         y += 22;
-        if (!challenge.mojangLinked()) {
-            verifyMojang = addRenderableWidget(Checkbox.builder(Component.literal("Also verify my Mojang account"), font)
-                    .pos(x, y).selected(false).build());
-            y += 22;
-        }
 
         submit = addRenderableWidget(Button.builder(Component.literal(registering ? "Register" : "Log in"), b -> submit())
                 .bounds(x, y + 4, FIELD_WIDTH / 2 - 2, 20).build());
@@ -126,34 +117,14 @@ public final class LoginScreen extends Screen {
         }
         sent = true;
         submit.active = false;
-        boolean mojang = verifyMojang != null && verifyMojang.selected();
-        if (!mojang) {
-            send(pw, "");
-            return;
-        }
-        // Mojang's normal session join, with the id this server chose. Only our own client talks to
-        // Mojang with the access token; the server only learns the verified account id and name.
-        showStatus("Asking Mojang to confirm your account...", 0xFFAAAAAA);
-        Minecraft minecraft = Minecraft.getInstance();
-        User user = minecraft.getUser();
-        CompletableFuture.runAsync(() -> {
-            try {
-                minecraft.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), challenge.mojangServerId());
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        }, Util.backgroundExecutor()).whenComplete((ok, error) -> minecraft.execute(() -> {
-            if (error != null) {
-                sent = false;
-                submit.active = true;
-                showError("Mojang couldn't confirm your account. Untick \"Also verify my Mojang account\" to log in without it.");
-                return;
-            }
-            send(pw, user.getName());
-        }));
+        send(pw);
     }
 
-    private void send(String pw, String mojangName) {
+    /**
+     * No Mojang link any more (user, 2026-12-11: nothing about a Mojang account is stored), so the
+     * payload's mojangName is always empty; the field stays so the payload shape doesn't change.
+     */
+    private void send(String pw) {
         try {
             PublicKey key = Rsa.publicKey(challenge.serverKey());
             byte[] passwordBlob = Rsa.seal(key, challenge.nonce(), pw.getBytes(StandardCharsets.UTF_8));
@@ -170,7 +141,7 @@ public final class LoginScreen extends Screen {
                 entry.token = null;
             }
             vault.save();
-            context.reply(new CredentialsPayload(registering, passwordBlob, tokenBlob, mojangName));
+            context.reply(new CredentialsPayload(registering, passwordBlob, tokenBlob, ""));
             showStatus("Checking...", 0xFFAAAAAA);
         } catch (Exception e) {
             sent = false;

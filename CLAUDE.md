@@ -2,8 +2,14 @@
 
 Login system for Kyngdoms servers running with `online-mode=false`. Players register a password
 on first join and must log in (or be remembered on their own computer) before entering the world,
-so nobody can join under someone else's name. Optionally links a player's verified Mojang account.
-**Completely inactive on a server that uses Mojang authentication.**
+so nobody can join under someone else's name. **Completely inactive on a server that uses Mojang
+authentication.**
+
+**Since 2026-12-11 this is a slim relay.** Accounts, the RSA key, early access, the pack list and the
+whitelist live in the standalone Veryfication service (private repo `CerealKlla/Veryfication`,
+`C:\Dev\Veryfication`; spec in its `context/design-document.md`). This mod keeps the client and
+forwards the server side to the service's `/server/v1/` API. See `context/design-document.md`
+"Slim relay mod".
 
 - Loader: NeoForge, Minecraft 26.1.2, Java 25. Mod ID `veryfication`, package
   `com.github.cerealklla.veryfication`.
@@ -28,16 +34,18 @@ Before searching source for architecture, design intent, or "why does this work 
 ## How it works (short)
 
 - `server.LoginTask` is a NeoForge configuration task: the connection waits in the configuration
-  phase (player not in the world) until a correct password or remembered-device token arrives.
-- Secrets cross the (unencrypted, offline-mode) connection RSA-sealed with the server's persistent
-  key (`<server>/veryfication/server-key.*`) and a single-use nonce. Accounts:
-  `<server>/veryfication/accounts.json` (PBKDF2 hashes, device-token hashes, optional Mojang link).
+  phase (player not in the world) until the service accepts the login and the access check.
+- Secrets cross the (unencrypted, offline-mode) connection RSA-sealed with the service's key and a
+  single-use nonce; this server only forwards the sealed blobs (`server.ServiceClient`, bearer
+  secret from `<server>/config/veryfication-service.json`). Service down = join refused.
+- `server.PackCheckTask` requires the `mods/*.jar` of the service's signed pack manifest.
 - Client: `client.LoginScreen`, plus the encrypted `~/.veryfication/remembered.dat` (outside the game
-  folder on purpose: AutoModpack manages the game folder).
-- Admin: `/veryfication list|info|reset|forget <name>`; whitelist: `whitelist|unwhitelist|block|unblock <name>`,
-  `requests` (requests also come to the admins' Discord channel, see `context/classes/whitelist.md`).
+  folder on purpose).
+- Admin: `/veryfication list|requests`, `info|reset|forget|whitelist|unwhitelist|block|unblock <name>`,
+  `access <name> [<game> <level>]`, all forwarded to the service.
 
 ## Status
 
-Built 2026-12-02; live on Production (offline mode since 2026-12-02) with the Launchyr account
-service, pack check, one-time pass and Discord whitelist requests. Pending work: `context/decisions.md`.
+The account-holding version (f5af206) is live on Production. The slim relay was built 2026-12-11 and
+is **not deployed**: it goes out only in the user's coordinated cutover with the service (see
+`context/design-document.md` "Slim relay mod"). Pending work: `context/decisions.md`.

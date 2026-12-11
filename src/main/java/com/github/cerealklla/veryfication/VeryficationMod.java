@@ -73,10 +73,11 @@ public class VeryficationMod {
         }
         VeryficationServer.ensureStarted(server);
         // The pack check first: an outdated pack is told so before being asked for a password.
-        if (VeryficationServer.pack() != null && PackCheckTask.enabled()) {
-            event.register(new PackCheckTask(event.getListener(), VeryficationServer.pack().requiredMods()));
+        if (VeryficationServer.service() != null && PackCheckTask.enabled()) {
+            event.register(new PackCheckTask(event.getListener(), server, VeryficationServer.service()));
         }
-        if (VeryficationServer.get() != null || VeryficationServer.failedToStart()) {
+        // Registered even when the service isn't configured: the task then refuses the join.
+        if (VeryficationServer.loginActive()) {
             event.register(new LoginTask(event.getListener()));
         }
     }

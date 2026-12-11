@@ -9,13 +9,12 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
 /**
- * Password hashing (PBKDF2-HMAC-SHA256, per-account random salt) and token hashing (SHA-256).
- * Plain JDK crypto, no extra libraries. Hashing a password takes a noticeable fraction of a second
- * by design, so callers run it off the server thread.
+ * Client-side crypto helpers: random bytes, SHA-256 (key fingerprints), PBKDF2 (the remember-me
+ * vault key, {@link LocalVault}) and the password rules shown before sending. Password storage and
+ * checking moved to the Veryfication service (2026-12-11).
  */
 public final class Passwords {
 
-    public static final int ITERATIONS = 210_000;
     public static final int MIN_LENGTH = 6;
     /** Keeps the RSA-encrypted blob (nonce + UTF-8 password) inside one OAEP block. */
     public static final int MAX_BYTES = 120;
@@ -23,10 +22,6 @@ public final class Passwords {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private Passwords() {
-    }
-
-    public static byte[] newSalt() {
-        return randomBytes(16);
     }
 
     public static byte[] randomBytes(int count) {
@@ -42,10 +37,6 @@ public final class Passwords {
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("PBKDF2WithHmacSHA256 unavailable", e);
         }
-    }
-
-    public static boolean verify(char[] password, byte[] salt, int iterations, byte[] expected) {
-        return MessageDigest.isEqual(hash(password, salt, iterations), expected);
     }
 
     public static byte[] sha256(byte[] data) {
