@@ -12,10 +12,10 @@ so nobody can join under someone else's name. Optionally links a player's verifi
 
 ## Context directory — read this first
 
-`context/` is a **separate private repo** (https://github.com/CerealKlla/veryfication-context), not
+`context/` is a **separate private repo** (https://github.com/CerealKlla/veryfication-old-context), not
 part of this one — it's listed in `.gitignore` here and must never be committed to this repo. If it's missing, restore it with:
 
-    git clone https://github.com/CerealKlla/veryfication-context.git context
+    git clone https://github.com/CerealKlla/veryfication-old-context.git context
 
 Before searching source for architecture, design intent, or "why does this work this way," check `context/` first:
 
