@@ -42,7 +42,9 @@ Before searching source for architecture, design intent, or "why does this work 
 - Client: `client.LoginScreen`, plus the encrypted `~/.veryfication/remembered.dat` (outside the game
   folder on purpose).
 - Admin: `/veryfication list|requests`, `info|reset|forget|whitelist|unwhitelist|block|unblock <name>`,
-  `access <name> [<game> <level>]`, all forwarded to the service.
+  `access <name> [<game> <level>]`, all forwarded to the service. These exist for admins typing in game.
+  Tools and sessions outside Minecraft never use them (or RCON) for Veryfication: they use the service's own
+  `C:\Dev\Veryfication\tools\admin.ps1` / `early-access.ps1`.
 
 ## Status
 
